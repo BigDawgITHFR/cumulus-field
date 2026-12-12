@@ -93,3 +93,12 @@ func _process(_delta: float) -> void:
 func _place(layer: Array[MultiMeshInstance3D], origins: Array[Vector2]) -> void:
 	for k in origins.size():
 		layer[k].global_position = Vector3(origins[k].x, 0.0, origins[k].y)
+
+## Show or hide one layer by its LAYERS name (e.g. "cover"); returns whether the name exists.
+func set_layer_visible(layer_name: String, on: bool) -> bool:
+	for i in LAYERS.size():
+		if LAYERS[i].name == layer_name:
+			for inst in layers[i]:
+				inst.visible = on
+			return true
+	return false
