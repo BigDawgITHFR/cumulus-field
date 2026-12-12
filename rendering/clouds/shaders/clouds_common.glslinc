@@ -1,0 +1,121 @@
+// Requires clouds_params.glslinc to be included first (the RDShaderFile importer does not expand nested includes).
+
+#define MAX_TOWERS 20
+#define MAX_BLOBS 16
+#define LIGHT_RES 48.0
+#define PI 3.14159265
+
+struct Tower { vec4 lo; vec4 hi; vec4 blobs[MAX_BLOBS]; };
+layout(set = 0, binding = 1, std430) restrict readonly buffer Towers { Tower towers[]; };
+layout(set = 0, binding = 2) uniform sampler3D shape_noise;
+layout(set = 0, binding = 3) uniform sampler3D detail_noise;
+#ifndef NO_LIGHT_VOLUME
+layout(set = 0, binding = 4) uniform sampler3D light_volume;
+#endif
+
+float remap(float v, float a, float b, float c, float d) {
+	return c + (clamp(v, a, b) - a) / max(b - a, 1e-5) * (d - c);
+}
+
+vec2 ray_box(vec3 ro, vec3 inv_rd, vec3 lo, vec3 hi) {
+	vec3 t0 = (lo - ro) * inv_rd;
+	vec3 t1 = (hi - ro) * inv_rd;
+	vec3 tmin = min(t0, t1);
+	vec3 tmax = max(t0, t1);
+	return vec2(max(max(tmin.x, tmin.y), max(tmin.z, 0.0)), min(min(tmax.x, tmax.y), tmax.z));
+}
+
+// Distance along rd to the planet surface below a camera at height h (precision-safe form).
+float ray_ground(float h, vec3 rd) {
+	float R = P.misc.w;
+	if (rd.y >= 0.0) return 1e30;
+	float b = (R + h) * rd.y;
+	float disc = b * b - h * (2.0 * R + h);
+	if (disc < 0.0) return 1e30;
+	return -b - sqrt(disc);
+}
+
+float tower_fade(int ti) {
+	vec2 c = 0.5 * (towers[ti].lo.xz + towers[ti].hi.xz);
+	float d = length(c - P.cam_pos.xz);
+	float far_d = P.prev_pos.w;
+	return smoothstep(P.misc.z * 0.66, P.misc.z, d) * (1.0 - smoothstep(far_d - 6000.0, far_d, d));
+}
+
+float tower_field(int ti, vec3 p) {
+	int n = int(towers[ti].lo.w);
+	float f = 0.0;
+	for (int i = 0; i < n; i++) {
+		vec4 b = towers[ti].blobs[i];
+		vec3 d = p - b.xyz;
+		float q = 1.0 - dot(d, d) / (b.w * b.w);
+		if (q > 0.0) f += q * q;
+	}
+	return f;
+}
+
+// lod 0 = full detail, lod 1 = shape only (light bake).
+float cloud_density(int ti, vec3 p, float lod) {
+	vec4 sn = textureLod(shape_noise, (p - P.wind.xyz) * P.wind.w, 0.0);
+	// Domain-warp the blob field by the low-frequency noise: pushes the surface in AND out,
+	// giving tower-scale cauliflower bulges instead of smooth metaballs.
+	vec4 wn = textureLod(shape_noise, (p - P.wind.xyz) * P.wind.w * 0.3 + vec3(0.37, 0.11, 0.73), 0.0);
+	vec3 warp = (vec3(wn.r, wn.g, 1.0 - wn.r) * vec3(2.6, 2.0, 2.6) - vec3(1.75, 1.0, 0.85)) * P.haze_color.w;
+	float field = tower_field(ti, p + warp);
+	if (field <= 0.0) return 0.0;
+	vec3 lo = towers[ti].lo.xyz;
+	vec3 hi = towers[ti].hi.xyz;
+	float h = clamp((p.y - lo.y) / (hi.y - lo.y), 0.0, 1.0);
+	field = clamp(field, 0.0, 1.0) * smoothstep(0.0, 0.06, h);
+	float shape = sn.r * 0.625 + sn.g * 0.25 + sn.b * 0.125;
+	shape = clamp((shape - 0.42) * 2.6, 0.0, 1.0); // baked noise spans ~0.45-0.8: stretch for visible billows
+	float d = remap(field, 1.0 - shape, 1.0, 0.0, 1.0);
+	if (d <= 0.0) return 0.0;
+	if (lod < 0.5) {
+		vec3 dp = (p - P.wind.xyz * 1.6 + vec3(0.0, P.cam_pos.w * 2.0, 0.0)) * P.misc.x;
+		vec4 dn = textureLod(detail_noise, dp, 0.0);
+		float detail = dn.r * 0.625 + dn.g * 0.25 + dn.b * 0.125;
+		float dmod = mix(detail, 1.0 - detail, clamp(h * 3.0, 0.0, 1.0));
+		d = remap(d, dmod * P.misc.y, 1.0, 0.0, 1.0);
+	}
+	return d * P.sun_color.w;
+}
+
+float hg(float c, float g) {
+	float g2 = g * g;
+	return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * c, 1.5));
+}
+
+float dual_phase(float c, float k) {
+	return mix(hg(c, -0.3 * k), hg(c, 0.8 * k), 0.7);
+}
+
+#ifndef NO_LIGHT_VOLUME
+float sun_optical_depth(int ti, vec3 p) {
+	vec3 lo = towers[ti].lo.xyz;
+	vec3 hi = towers[ti].hi.xyz;
+	vec3 uvw = clamp((p - lo) / (hi - lo), vec3(0.5 / LIGHT_RES), vec3(1.0 - 0.5 / LIGHT_RES));
+	uvw.z = (uvw.z + float(ti)) / float(MAX_TOWERS);
+	return textureLod(light_volume, uvw, 0.0).r;
+}
+
+// Radiance scattered toward the camera per unit scattering at p.
+vec3 in_scatter(int ti, vec3 p, float mu, float d) {
+	float sigma = P.amb_bottom.w;
+	float od = sun_optical_depth(ti, p);
+	float sun = 0.0;
+	float a = 1.0, b = 1.0, c = 1.0;
+	for (int o = 0; o < 3; o++) {          // multiple-scattering octaves
+		sun += a * exp(-b * od * sigma) * dual_phase(mu, c);
+		a *= 0.5; b *= 0.5; c *= 0.5;
+	}
+	float powder = 1.0 - exp(-d * sigma * 600.0);
+	sun *= mix(powder, 1.0, 0.5 + 0.5 * mu);
+	vec3 lo = towers[ti].lo.xyz;
+	vec3 hi = towers[ti].hi.xyz;
+	float h = clamp((p.y - lo.y) / (hi.y - lo.y), 0.0, 1.0);
+	sun *= mix(0.45, 1.0, smoothstep(0.0, 0.8, h)); // art cue: lower body darker -> vertical depth
+	vec3 amb = mix(P.amb_bottom.rgb, P.amb_top.rgb, pow(h, 0.7)) * mix(0.6, 1.0, h);
+	return P.sun_color.rgb * sun + amb;
+}
+#endif

@@ -14,12 +14,13 @@ func test_generates_requested_towers_in_annulus() -> void:
 		var p: Vector3 = t["pos"]
 		assert_between(Vector2(p.x, p.z).length(), 9000.0, 35000.0, "distance")
 
-func test_towers_are_tall_and_sink_below_ground() -> void:
+func test_towers_are_broad_and_sink_below_ground() -> void:
 	for t in _field().towers:
 		var lo: Vector3 = t["lo"]
 		var hi: Vector3 = t["hi"]
 		var width := maxf(hi.x - lo.x, hi.z - lo.z)
-		assert_true((hi.y - lo.y) / width >= 1.5, "taller than wide")
+		assert_between((hi.y - lo.y) / width, 0.85, 1.4, "broad: AABB 0.9-1.35x taller than wide")
+		assert_between(width, 1500.0, 5000.0, "broad footprint width")
 		var p: Vector3 = t["pos"]
 		assert_between(p.y, -600.0, -150.0, "bottom below ground")
 		assert_between((t["blobs"] as Array).size(), 6, CF.MAX_BLOBS - 1, "blob count")

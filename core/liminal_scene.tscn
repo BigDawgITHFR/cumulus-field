@@ -1,9 +1,10 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d3cxds6k22fjk"]
 
-[ext_resource type="Script" path="res://core/liminal_scene.gd" id="1"]
+[ext_resource type="Script" uid="uid://cu2crgrrtf0yc" path="res://core/liminal_scene.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/player/player.tscn" id="2"]
-[ext_resource type="Script" path="res://rendering/terrain/terrain_system.gd" id="3"]
-[ext_resource type="Script" path="res://rendering/grass/grass_system.gd" id="4"]
+[ext_resource type="Script" uid="uid://cxhtupjr8m8n6" path="res://rendering/terrain/terrain_system.gd" id="3"]
+[ext_resource type="Script" uid="uid://dxhp82e4sb355" path="res://rendering/grass/grass_system.gd" id="4"]
+[ext_resource type="Script" uid="uid://b4igq8ficw5i" path="res://rendering/clouds/cloud_system.gd" id="5"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.13, 0.36, 0.62, 1)
@@ -26,28 +27,34 @@ glow_bloom = 0.08
 glow_hdr_threshold = 1.2
 fog_enabled = true
 fog_light_color = Color(0.62, 0.72, 0.82, 1)
-fog_density = 0.00006
+fog_density = 6e-05
 fog_aerial_perspective = 0.6
 fog_sky_affect = 0.0
 
-[node name="LiminalScene" type="Node3D"]
+[node name="LiminalScene" type="Node3D" unique_id=121862639]
 script = ExtResource("1")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1390309227]
 environment = SubResource("env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=294775429]
 light_color = Color(1, 0.93, 0.82, 1)
 light_energy = 1.3
 shadow_enabled = true
 directional_shadow_max_distance = 60.0
 
-[node name="Player" parent="." instance=ExtResource("2")]
+[node name="Player" parent="." unique_id=764285463 instance=ExtResource("2")]
 
-[node name="Terrain" type="MeshInstance3D" parent="." node_paths=PackedStringArray("target")]
+[node name="Terrain" type="MeshInstance3D" parent="." unique_id=482816996 node_paths=PackedStringArray("target")]
 script = ExtResource("3")
 target = NodePath("../Player")
 
-[node name="Grass" type="Node3D" parent="." node_paths=PackedStringArray("target")]
+[node name="Grass" type="Node3D" parent="." unique_id=830044337 node_paths=PackedStringArray("target")]
 script = ExtResource("4")
 target = NodePath("../Player")
+
+[node name="Clouds" type="Node" parent="." unique_id=640412682 node_paths=PackedStringArray("target", "world_environment", "sun")]
+script = ExtResource("5")
+target = NodePath("../Player")
+world_environment = NodePath("../WorldEnvironment")
+sun = NodePath("../Sun")

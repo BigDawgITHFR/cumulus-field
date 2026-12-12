@@ -1,0 +1,36 @@
+layout(set = 0, binding = 0, std140) uniform Params {
+	vec4 cam_pos;     // xyz camera, w time (s)
+	vec4 cam_right;   // xyz, w tan(half fov x)
+	vec4 cam_up;      // xyz, w tan(half fov y)
+	vec4 cam_fwd;     // xyz, w frame index
+	vec4 prev_pos;    // xyz previous camera, w far fade distance (m)
+	vec4 prev_right;  // xyz, w tan x
+	vec4 prev_up;     // xyz, w tan y
+	vec4 prev_fwd;    // xyz
+	vec4 sun_dir;     // xyz toward sun, w tower count
+	vec4 sun_color;   // rgb radiance, w density scale
+	vec4 amb_bottom;  // rgb, w extinction sigma_t (1/m)
+	vec4 amb_top;     // rgb, w haze distance (m)
+	vec4 haze_color;  // rgb, w billow warp amplitude (m)
+	vec4 wind;        // xyz accumulated wind offset, w shape noise scale (1/m)
+	vec4 misc;        // x detail scale, y erosion, z near fade distance, w planet radius
+	vec4 sizes;       // xy full res, zw target res
+} P;
+
+vec3 ray_dir(vec2 uv) {
+	vec2 ndc = uv * 2.0 - 1.0;
+	return normalize(P.cam_fwd.xyz + ndc.x * P.cam_right.w * P.cam_right.xyz - ndc.y * P.cam_up.w * P.cam_up.xyz);
+}
+
+vec2 prev_uv(vec3 wp) {
+	vec3 v = wp - P.prev_pos.xyz;
+	float z = dot(v, P.prev_fwd.xyz);
+	if (z <= 0.0) return vec2(-1.0);
+	vec2 ndc = vec2(dot(v, P.prev_right.xyz) / (z * P.prev_right.w), dot(v, P.prev_up.xyz) / (z * P.prev_up.w));
+	return vec2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+}
+
+float ign(vec2 px, float frame) {
+	px += 5.588238 * mod(frame, 64.0);
+	return fract(52.9829189 * fract(0.06711056 * px.x + 0.00583715 * px.y));
+}

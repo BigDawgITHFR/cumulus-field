@@ -25,22 +25,37 @@ func generate(seed: int, count: int, center: Vector2) -> void:
 		towers.append(_make_tower(rng, Vector2(center.x + cos(ang) * r, center.y + sin(ang) * r)))
 
 func _make_tower(rng: RandomNumberGenerator, at: Vector2) -> Dictionary:
-	var hw := rng.randf_range(500.0, 1100.0)
-	var height := 2.0 * hw * rng.randf_range(2.2, 3.4)
-	var n := rng.randi_range(6, MAX_BLOBS - 1)
-	var blobs: Array[Vector4] = []
+	# Broad cumulus mass: a wide base of overlapping blobs that narrows into several rounded
+	# heads. Footprint first, then height from the real AABB width (0.9-1.35x), so towers
+	# read wide and fluffy rather than as tall columns.
+	var hw := rng.randf_range(800.0, 1300.0)
+	var n := rng.randi_range(9, MAX_BLOBS - 1)
+	var rads: Array[float] = []
+	var offs: Array[Vector2] = []
 	var lo := Vector3(INF, 0.0, INF)
-	var hi := Vector3(-INF, height, -INF)
+	var hi := Vector3(-INF, 0.0, -INF)
 	for i in n:
 		var t := float(i) / float(n - 1)
-		var rad := hw * lerpf(1.0, 0.55, t) * rng.randf_range(0.85, 1.1)
-		var spread := hw * 0.35 * (1.0 - 0.5 * t)
-		var c := Vector3(rng.randf_range(-spread, spread), lerpf(rad, height - rad, t), rng.randf_range(-spread, spread))
-		blobs.append(Vector4(c.x, c.y, c.z, rad))
-		lo.x = minf(lo.x, c.x - rad)
-		lo.z = minf(lo.z, c.z - rad)
-		hi.x = maxf(hi.x, c.x + rad)
-		hi.z = maxf(hi.z, c.z + rad)
+		var rad := hw * lerpf(0.95, 0.55, t) * rng.randf_range(0.75, 1.15)
+		var spread := hw * 0.6 * (1.0 - 0.4 * t)
+		var o := Vector2(rng.randf_range(-spread, spread), rng.randf_range(-spread, spread))
+		rads.append(rad)
+		offs.append(o)
+		lo.x = minf(lo.x, o.x - rad)
+		lo.z = minf(lo.z, o.y - rad)
+		hi.x = maxf(hi.x, o.x + rad)
+		hi.z = maxf(hi.z, o.y + rad)
+	var width := maxf(hi.x - lo.x, hi.z - lo.z)
+	var height := width * rng.randf_range(0.9, 1.35)
+	hi.y = height
+	var blobs: Array[Vector4] = []
+	for i in n:
+		var t := float(i) / float(n - 1)
+		var r := rads[i]
+		var y := lerpf(r, height - r, pow(t, 0.85))
+		if i < n - 1:  # jitter heads up/down; the last blob pins the top at `height`
+			y = clampf(y + rng.randf_range(-0.08, 0.08) * height, r, height - r)
+		blobs.append(Vector4(offs[i].x, y, offs[i].y, r))
 	return {"pos": Vector3(at.x, rng.randf_range(-600.0, -150.0), at.y), "lo": lo, "hi": hi, "blobs": blobs}
 
 func update(delta: float, center: Vector2) -> void:
