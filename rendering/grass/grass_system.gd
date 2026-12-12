@@ -14,7 +14,7 @@ extends Node3D
 const LAYERS := [
 	{"name": "near", "tile": 8.0, "spacing": 0.12, "segments": 5, "width": 0.036,
 		"fade_in": Vector2(-2.0, -1.0), "fade_out": Vector2(40.0, 50.0), "shrink": 0.0,
-		"params": {"height_min": 0.6, "height_max": 1.2, "flower_chance": 0.006, "flower_size": 0.038}},
+		"params": {"height_min": 0.6, "height_max": 1.2}}, # no flower heads (removed at user's request)
 	{"name": "mid", "tile": 16.0, "spacing": 0.45, "segments": 2, "width": 0.04,
 		"fade_in": Vector2(40.0, 50.0), "fade_out": Vector2(105.0, 120.0), "shrink": 0.0,
 		"params": {"height_min": 0.6, "height_max": 1.2, "width_scale": 2.6, "seed": 2, "tip_bias": 0.35}},
