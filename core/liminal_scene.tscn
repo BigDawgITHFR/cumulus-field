@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://core/liminal_scene.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/player/player.tscn" id="2"]
+[ext_resource type="Script" path="res://rendering/terrain/terrain_system.gd" id="3"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.13, 0.36, 0.62, 1)
@@ -41,3 +42,7 @@ shadow_enabled = true
 directional_shadow_max_distance = 60.0
 
 [node name="Player" parent="." instance=ExtResource("2")]
+
+[node name="Terrain" type="MeshInstance3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("3")
+target = NodePath("../Player")
