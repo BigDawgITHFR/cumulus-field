@@ -6,15 +6,16 @@
 [ext_resource type="Script" uid="uid://dxhp82e4sb355" path="res://rendering/grass/grass_system.gd" id="4"]
 [ext_resource type="Script" uid="uid://b4igq8ficw5i" path="res://rendering/clouds/cloud_system.gd" id="5"]
 [ext_resource type="Shader" uid="uid://67j7fvsy5ri" path="res://rendering/post/film_grade.gdshader" id="6"]
-[ext_resource type="Script" path="res://core/audio/ambience.gd" id="7"]
-[ext_resource type="Script" path="res://core/debug/debug_overlay.gd" id="8"]
+[ext_resource type="Script" uid="uid://c4tqrtmebge3i" path="res://core/audio/ambience.gd" id="7"]
+[ext_resource type="Script" uid="uid://b8ne6l35emck5" path="res://core/debug/debug_overlay.gd" id="8"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.13, 0.36, 0.62, 1)
 sky_horizon_color = Color(0.56, 0.68, 0.78, 1)
 ground_bottom_color = Color(0.3, 0.36, 0.2, 1)
 ground_horizon_color = Color(0.56, 0.66, 0.72, 1)
-sun_angle_max = 20.0
+sun_angle_max = 6.0
+sun_curve = 0.08
 
 [sub_resource type="Sky" id="sky"]
 sky_material = SubResource("skymat")
@@ -29,10 +30,15 @@ glow_intensity = 0.6
 glow_bloom = 0.08
 glow_hdr_threshold = 1.2
 fog_enabled = true
+fog_mode = 1
 fog_light_color = Color(0.62, 0.72, 0.82, 1)
-fog_density = 6e-05
-fog_aerial_perspective = 0.6
+fog_sun_scatter = 0.08
+fog_density = 0.0025
+fog_aerial_perspective = 0.8
 fog_sky_affect = 0.0
+fog_depth_curve = 1.6
+fog_depth_begin = 500.0
+fog_depth_end = 5200.0
 
 [sub_resource type="ShaderMaterial" id="grade_mat"]
 shader = ExtResource("6")
@@ -54,6 +60,7 @@ environment = SubResource("env")
 [node name="Sun" type="DirectionalLight3D" parent="." unique_id=294775429]
 light_color = Color(1, 0.93, 0.82, 1)
 light_energy = 1.3
+light_angular_distance = 0.6
 shadow_enabled = true
 directional_shadow_max_distance = 60.0
 
@@ -83,17 +90,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Ambience" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("target")]
+[node name="Ambience" type="AudioStreamPlayer" parent="." unique_id=75451777 node_paths=PackedStringArray("target")]
 script = ExtResource("7")
 target = NodePath("../Player")
 
-[node name="Debug" type="CanvasLayer" parent="." node_paths=PackedStringArray("grass", "clouds")]
+[node name="Debug" type="CanvasLayer" parent="." unique_id=25590948 node_paths=PackedStringArray("grass", "clouds")]
 layer = 20
 script = ExtResource("8")
 grass = NodePath("../Grass")
 clouds = NodePath("../Clouds")
 
-[node name="Label" type="Label" parent="Debug"]
+[node name="Label" type="Label" parent="Debug" unique_id=568917329]
 offset_left = 16.0
 offset_top = 16.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)

@@ -76,14 +76,13 @@ func _init() -> void:
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE or rd == null:
 		return
-	for rid in _owned_rids():
+	# Inline list: script methods can be unavailable during PREDELETE at engine exit.
+	var owned: Array[RID] = [_params_buf, _towers_buf, _shape_tex, _detail_tex, _light_tex, _field_tex, _lin_repeat, _lin_clamp, _nearest, _march_tex, _dist_tex]
+	for rid in owned:
 		if rid.is_valid():
 			rd.free_rid(rid)
 	for s in _shaders.values():
 		rd.free_rid(s)
-
-func _owned_rids() -> Array[RID]:
-	return [_params_buf, _towers_buf, _shape_tex, _detail_tex, _light_tex, _field_tex, _lin_repeat, _lin_clamp, _nearest, _march_tex, _dist_tex]
 
 # ---------- setup ----------
 
@@ -111,7 +110,7 @@ func _load_shader(key: String) -> void:
 	_shaders[key] = s
 	_pipelines[key] = rd.compute_pipeline_create(s)
 
-func _make_tex3d(w: int, h: int, d: int, fmt: int) -> RID:
+func _make_tex3d(w: int, h: int, d: int, fmt: RenderingDevice.DataFormat) -> RID:
 	var tf := RDTextureFormat.new()
 	tf.texture_type = RenderingDevice.TEXTURE_TYPE_3D
 	tf.width = w
@@ -121,7 +120,7 @@ func _make_tex3d(w: int, h: int, d: int, fmt: int) -> RID:
 	tf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
 	return rd.texture_create(tf, RDTextureView.new())
 
-func _make_tex2d(size: Vector2i, fmt: int) -> RID:
+func _make_tex2d(size: Vector2i, fmt: RenderingDevice.DataFormat) -> RID:
 	var tf := RDTextureFormat.new()
 	tf.texture_type = RenderingDevice.TEXTURE_TYPE_2D
 	tf.width = size.x
@@ -130,7 +129,7 @@ func _make_tex2d(size: Vector2i, fmt: int) -> RID:
 	tf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
 	return rd.texture_create(tf, RDTextureView.new())
 
-func _make_sampler(repeat: int, linear: bool) -> RID:
+func _make_sampler(repeat: RenderingDevice.SamplerRepeatMode, linear: bool) -> RID:
 	var ss := RDSamplerState.new()
 	var filter := RenderingDevice.SAMPLER_FILTER_LINEAR if linear else RenderingDevice.SAMPLER_FILTER_NEAREST
 	ss.min_filter = filter
@@ -142,7 +141,7 @@ func _make_sampler(repeat: int, linear: bool) -> RID:
 
 # ---------- uniform helpers ----------
 
-func _u(type: int, binding: int, ids: Array[RID]) -> RDUniform:
+func _u(type: RenderingDevice.UniformType, binding: int, ids: Array[RID]) -> RDUniform:
 	var u := RDUniform.new()
 	u.uniform_type = type
 	u.binding = binding
@@ -196,9 +195,9 @@ func _march_stride() -> int:
 
 func _bake_noise() -> void:
 	for job in [[_shape_tex, SHAPE_RES, 0], [_detail_tex, DETAIL_RES, 1]]:
-		var set := UniformSetCacheRD.get_cache(_shaders["noise"], 0, [_u_image(0, job[0])])
+		var uset := UniformSetCacheRD.get_cache(_shaders["noise"], 0, [_u_image(0, job[0])])
 		var g := ceili(job[1] / 4.0)
-		_dispatch("noise", [set], PackedInt32Array([job[1], job[2], 7, 0]).to_byte_array(), Vector3i(g, g, g))
+		_dispatch("noise", [uset], PackedInt32Array([job[1], job[2], 7, 0]).to_byte_array(), Vector3i(g, g, g))
 
 func _render_callback(_type: int, render_data: RenderData) -> void:
 	if _pipelines.size() < SHADER_FILES.size() or tower_count == 0:
@@ -332,7 +331,7 @@ func _composite(buffers: RenderSceneBuffersRD, size: Vector2i) -> void:
 	for view in buffers.get_view_count():
 		var color := buffers.get_color_layer(view)
 		var depth := buffers.get_depth_layer(view)
-		var set := UniformSetCacheRD.get_cache(_shaders["composite"], 0, [
+		var uset := UniformSetCacheRD.get_cache(_shaders["composite"], 0, [
 			_u_image(0, color), _u_sampled(1, _nearest, depth), _u_sampled(2, _lin_clamp, _composite_source())])
-		_dispatch("composite", [set], PackedFloat32Array([size.x, size.y, _sky_depth(), 0.0]).to_byte_array(), Vector3i(ceili(size.x / 8.0), ceili(size.y / 8.0), 1))
+		_dispatch("composite", [uset], PackedFloat32Array([size.x, size.y, _sky_depth(), 0.0]).to_byte_array(), Vector3i(ceili(size.x / 8.0), ceili(size.y / 8.0), 1))
 

@@ -4,7 +4,7 @@ extends Node
 @export var target: Node3D
 @export var world_environment: WorldEnvironment
 @export var sun: DirectionalLight3D
-@export var seed := 7
+@export var cloud_seed := 7
 @export var tower_count := 16
 @export var effect: CloudsEffect
 
@@ -22,7 +22,7 @@ func _ready() -> void:
 	var effects := comp.compositor_effects
 	effects.append(effect)
 	comp.compositor_effects = effects
-	field.generate(seed, tower_count, _center())
+	field.generate(cloud_seed, tower_count, _center())
 
 func set_enabled(on: bool) -> void:
 	enabled = on

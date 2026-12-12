@@ -17,9 +17,9 @@ var too_close := 1500.0 # m from the camera to the tower's footprint edge
 var wind := Vector3(4.0, 0.0, 3.0)
 var towers: Array[Dictionary] = []
 
-func generate(seed: int, count: int, center: Vector2) -> void:
+func generate(seed_value: int, count: int, center: Vector2) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = seed_value
 	towers.clear()
 	for k in mini(count, MAX_TOWERS):
 		var t := _make_tower(rng)
