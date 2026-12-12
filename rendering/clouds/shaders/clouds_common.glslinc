@@ -5,6 +5,7 @@
 #define LIGHT_RES 64.0
 #define FIELD_RES 80.0
 #define PI 3.14159265
+#define ROUND_OUT_BAND 0.12 // max outward billow push (field units) beyond the smooth metaball surface
 
 struct Tower { vec4 lo; vec4 hi; vec4 blobs[MAX_BLOBS]; };
 layout(set = 0, binding = 1, std430) restrict readonly buffer Towers { Tower towers[]; };
@@ -111,17 +112,22 @@ float cloud_density_f(int ti, vec3 p, float f, float lod) {
 	float h = height_frac(ti, p.y);
 	float upper = smoothstep(0.08, 0.4, h);
 	vec4 sn = textureLod(shape_noise, q * P.wind.w, 0.0);
-	float v = min(f, 1.5) - P.shape.y;
-	v += (sn.r - 0.62) * 0.42;                                 // large lumps
-	float billow = sn.g * 0.65 + sn.b * 0.35;                  // rounded domes, ~0.7 mean
-	v += (billow - 0.66) * P.shape.z * mix(0.75, 1.0, upper);
+	float v0 = min(f, 1.5) - P.shape.y;                         // smooth metaball surface
+	float n = (sn.r - 0.62) * 0.3;                              // large lumps
+	float billow = sn.g * 0.85 + sn.b * 0.15;                   // big round domes, little small-scale bumping
+	n += (billow - 0.66) * P.shape.z * mix(0.75, 1.0, upper);
+	// Noise may bulge the surface out only within a thin band around the metaball surface: no
+	// detached specks/fragments floating beyond the smooth outline.
+	n = min(n, ROUND_OUT_BAND * smoothstep(-ROUND_OUT_BAND, 0.05, v0) + max(v0, 0.0) * 0.5);
+	float v = v0 + n;
 	if (v < -0.3) return 0.0;
 	if (lod < 0.5 && v < 0.35) {                               // detail only near the surface
 		vec3 dp = (p - P.wind.xyz * 1.6 + vec3(0.0, P.cam_pos.w * 1.5, 0.0)) * P.misc.x;
 		vec4 dn = textureLod(detail_noise, dp, 0.0);
-		float det = dn.r * 0.6 + dn.g * 0.3 + dn.b * 0.1;
-		// top/sides: small rounded bulges; bottom: wispy erosion that eats into the base.
-		v += mix(-(1.0 - det) * P.extra.z, (det - 0.68) * P.shape.w, upper);
+		float det = dn.r * 0.8 + dn.g * 0.2;                   // low-frequency, rounded
+		// top/sides: detail only carves soft rounded dimples (never adds density -> no specks);
+		// bottom: wispy erosion that eats into the base.
+		v += mix(-(1.0 - det) * P.extra.z, -(1.0 - det) * P.shape.w * 0.5, upper);
 	}
 	float d = clamp(v * P.shape.x, 0.0, 1.0);
 	d *= smoothstep(0.0, 0.05, h);

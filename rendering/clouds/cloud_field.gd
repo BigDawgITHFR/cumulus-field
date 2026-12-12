@@ -70,15 +70,15 @@ func _make_tower(rng: RandomNumberGenerator) -> Dictionary:
 		var e := Vector2(cos(a) * ea * rr, sin(a) * eb * rr)
 		var xz := Vector2(e.x * cs - e.y * sn, e.x * sn + e.y * cs)
 		head_xz.append(xz)
-		head_r.append(w * (rng.randf_range(0.15, 0.18) if j == 0 else rng.randf_range(0.12, 0.16)))
+		head_r.append(w * (rng.randf_range(0.16, 0.19) if j == 0 else rng.randf_range(0.135, 0.165)))
 		head_top.append(1.0 if j == 0 else rng.randf_range(0.5, 0.8))
 	for j in nh:
 		var rh: float = head_r[j]
 		specs.append([head_xz[j], rh, "dome", j, 0.0])
-		for s in rng.randi_range(1, 2): # shoulder bulges just below the dome
+		for s in rng.randi_range(1, 2): # round shoulder puffs tucked under the dome (heavy overlap -> smooth convex outline)
 			var a := rng.randf() * TAU
-			var o := Vector2(cos(a), sin(a)) * rh * rng.randf_range(0.6, 0.85)
-			specs.append([head_xz[j] + o, rh * rng.randf_range(0.5, 0.65), "shoulder", j, rng.randf_range(0.0, 1.0)])
+			var o := Vector2(cos(a), sin(a)) * rh * rng.randf_range(0.4, 0.6)
+			specs.append([head_xz[j] + o, rh * rng.randf_range(0.65, 0.78), "shoulder", j, rng.randf_range(0.3, 1.0)])
 		# fat column blob(s) feeding the dome, pulled toward the centre so heads merge; the main
 		# (tallest) head gets two so its dome never floats free
 		var fracs: Array = [0.3, 0.72] if j == 0 else [0.6]

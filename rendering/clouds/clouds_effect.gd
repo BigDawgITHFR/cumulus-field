@@ -23,12 +23,12 @@ const SHADER_FILES := {"noise": "cloud_noise_bake", "field": "cloud_field_bake",
 @export var shape_scale := 1.0 / 2600.0  # 1/m: lumps ~650 m, billow domes ~430/215 m
 @export var detail_scale := 1.0 / 800.0  # 1/m: small bulges ~100-200 m
 @export var erosion := 0.35              # bottom wisp erosion
-@export var billow_warp := 700.0 # m, domain warp of the blob field (head-scale bulges)
+@export var billow_warp := 400.0 # m, domain warp of the blob field (head-scale bulges)
 @export_group("Shape")
-@export var edge_sharpness := 7.0      # density ramp steepness at the surface (higher = crisper)
+@export var edge_sharpness := 5.5      # density ramp steepness at the surface (higher = crisper)
 @export var coverage := 0.3            # blob-field threshold for the surface
 @export var billow_amount := 0.85      # rounded-Worley dome amplitude (cauliflower)
-@export var detail_amount := 0.45      # small-billow amplitude on upper/side surfaces
+@export var detail_amount := 0.25      # soft rounded dimples carved into upper/side surfaces
 @export_group("Lighting")
 @export var silver_intensity := 4.0    # extra tight forward lobe (silver lining)
 @export var silver_g := 0.7

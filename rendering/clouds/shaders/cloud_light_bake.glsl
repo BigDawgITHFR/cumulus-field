@@ -1,5 +1,6 @@
 #[compute]
 #version 450
+// clouds_common rev: rounded domes v1
 
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 #define NO_LIGHT_VOLUME

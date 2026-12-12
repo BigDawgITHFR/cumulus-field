@@ -1,5 +1,6 @@
 #[compute]
 #version 450
+// clouds_common rev: rounded domes v1
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 #include "clouds_params.glslinc"
