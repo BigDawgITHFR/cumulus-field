@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://core/liminal_scene.tscn" id="1"]
+
+[node name="CumulusField" instance=ExtResource("1")]
+sun_elevation_deg = 20.0
+sun_azimuth_deg = 215.0
