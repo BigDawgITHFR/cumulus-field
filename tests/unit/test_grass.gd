@@ -44,18 +44,19 @@ func test_ring_leaves_out_unreachable_tiles() -> void:
 	assert_true(hollow.has(Vector2i(2, 0)), "tile reaching 40 m kept")
 
 func test_layer_tile_counts() -> void:
-	assert_eq(System.layer_offsets(_layer("cover")).size(), 61, "cover tiles (4 m)")
 	assert_eq(System.layer_offsets(_layer("near")).size(), 177, "near tiles (8 m)")
 	assert_eq(System.layer_offsets(_layer("mid")).size(), 236, "mid tiles (16 m)")
 	assert_eq(System.layer_offsets(_layer("far")).size(), 180, "far tiles (32 m)")
 
-func test_cover_layer_is_short_and_close() -> void:
-	var c := _layer("cover")
-	assert_eq(c.tile, 4.0, "small tiles")
-	assert_true(c.params.height_max <= 0.3 and c.params.height_min >= 0.03, "short blades")
-	assert_true(c.params.height_max < _layer("near").params.height_min, "cover stays under the tall grass")
-	assert_true(c.fade_out.x >= 10.0 and c.fade_out.y <= 12.5, "fades out by ~12 m")
-	assert_true(c.spacing < _layer("near").spacing, "denser than near")
+func test_single_tall_grass_type() -> void:
+	var names := []
+	for spec in System.LAYERS:
+		names.append(spec.name)
+	assert_eq(names, ["near", "mid", "far"], "only the tall meadow layers, no short ground cover")
+	var near := _layer("near")
+	assert_near(near.fade_in.x, -2.0, 1e-6, "near grass reaches the feet")
+	assert_true(near.spacing <= 0.125, "near grass dense enough to hide the ground")
+	assert_eq(System.MIN_TILE, near.tile, "MIN_TILE is the finest layer tile")
 
 func test_layers_crossfade_over_shared_bands() -> void:
 	var names := ["near", "mid", "far"]

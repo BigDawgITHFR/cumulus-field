@@ -4,12 +4,12 @@ render_mode cull_disabled;
 #include "res://core/shaders/common/world.gdshaderinc"
 
 uniform vec3 grass_dark : source_color = vec3(0.16, 0.24, 0.07);
-uniform vec3 grass_light : source_color = vec3(0.42, 0.48, 0.16);
-uniform vec3 grass_dry : source_color = vec3(0.55, 0.5, 0.22);
+uniform vec3 grass_light : source_color = vec3(0.36, 0.47, 0.13);
 // Past the near grass the ground blends to the average colour of the grass, so where the far layer
-// shrinks into the ground (~175-205 m) there is no darker strip.
-uniform vec3 far_color : source_color = vec3(0.41, 0.5, 0.16);
-uniform vec3 far_dry_color : source_color = vec3(0.55, 0.54, 0.24);
+// shrinks into the ground (~175-205 m) there is no darker strip. Lush meadow patches darken it the
+// way they darken the blade tips.
+uniform vec3 far_color : source_color = vec3(0.42, 0.555, 0.15);
+uniform vec3 far_lush_color : source_color = vec3(0.27, 0.45, 0.11);
 uniform float far_blend_start = 40.0;
 uniform float far_blend_end = 150.0;
 // Ground under the near grass sits in the blades' shadow: darkened close to the player.
@@ -70,9 +70,7 @@ void fragment() {
 	float n1 = value_noise(xz / 9.0);
 	float n2 = value_noise(xz / 2.3 + 31.0);
 	vec2 mp = meadow_patch(xz);
-	float dry = mp.x;
 	vec3 col = mix(grass_dark, grass_light, n1 * 0.7 + n2 * 0.3);
-	col = mix(col, grass_dry, dry * 0.5);
 	float rough = 0.95;
 	if (ground_mode == 1) {
 		vec2 uv_a = xz * uv_scale;
@@ -104,7 +102,7 @@ void fragment() {
 	float pd = length(xz - player_position.xz);
 	col *= mix(under_grass_dark, 1.0, smoothstep(20.0, under_grass_end, pd));
 	float far = smoothstep(far_blend_start, far_blend_end, pd);
-	col = mix(col, mix(far_color, far_dry_color, dry * 0.6), far);
+	col = mix(col, mix(far_color, far_lush_color, mp.y * 0.6), far);
 	col *= 1.0 + 0.15 * wind_gust(xz, wind_time);
 	ALBEDO = col;
 	ROUGHNESS = mix(rough, 0.8, far);

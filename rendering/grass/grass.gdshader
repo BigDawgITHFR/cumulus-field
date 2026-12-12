@@ -33,12 +33,10 @@ uniform float tip_bias = 0.0;
 uniform float flower_chance = 0.0;
 uniform float flower_size = 0.03;
 uniform float head_t = 0.9;
-// Tip brightness multiplier (the ground cover lives in the tall grass's shade).
-uniform float tip_shade = 1.0;
 uniform vec3 base_color : source_color = vec3(0.012, 0.022, 0.006);
-uniform vec3 tip_color : source_color = vec3(0.42, 0.58, 0.13);
+uniform vec3 tip_color : source_color = vec3(0.38, 0.58, 0.12);
 uniform vec3 lush_tip_color : source_color = vec3(0.17, 0.4, 0.06);
-uniform vec3 dry_tip_color : source_color = vec3(0.66, 0.6, 0.25);
+uniform vec3 fresh_tip_color : source_color = vec3(0.42, 0.66, 0.16);
 
 varying float v_t;
 varying float v_hue;
@@ -76,9 +74,9 @@ void vertex() {
 	} else {
 		float clump = value_noise(base_xz / clump_scale + float(seed) * 3.7);
 		vec2 mp = meadow_patch(base_xz);
-		// Lush patches grow taller, dry patches shorter.
+		// Lush patches grow a little taller.
 		float hv = r3 * (1.0 - clump_weight) + clump * clump_weight;
-		float h = mix(height_min, height_max, hv) * (1.0 + 0.15 * mp.y - 0.2 * mp.x) * keep * shrink;
+		float h = mix(height_min, height_max, hv) * (1.0 + 0.15 * mp.y) * keep * shrink;
 		float t = VERTEX.y;
 		float w = VERTEX.x * width_scale;
 		// Rare flower heads, more of them in loose drifts; the stem pokes a little above the grass.
@@ -135,10 +133,10 @@ void fragment() {
 		NORMAL = -NORMAL;
 	}
 	vec3 tip = mix(tip_color, lush_tip_color, v_patch.y * 0.85);
-	tip = mix(tip, dry_tip_color, v_patch.x * 0.75 + v_hue * 0.12);
-	// Per-clump hue: some clumps lean yellow-green, others blue-green.
+	tip = mix(tip, fresh_tip_color, v_patch.x * 0.6);
+	// Per-clump hue, kept inside the greens: fresh spring green <-> cooler blue-green.
 	float hs = v_hue - 0.5;
-	tip *= vec3(1.0 + 0.4 * hs, 1.0 + 0.08 * hs, 1.0 - 0.5 * hs) * tip_shade;
+	tip *= vec3(1.0 + 0.1 * hs, 1.0 + 0.06 * hs, 1.0 - 0.35 * hs);
 	float tt = mix(v_t, 1.0, tip_bias);
 	// Near-black roots, deep green through the lower third, light only toward the tip.
 	float g = pow(smoothstep(0.0, 0.95, tt), 1.6);
@@ -150,8 +148,9 @@ void fragment() {
 	float fl = smoothstep(0.9, 1.0, v_flower);
 	col = mix(col, v_flower_col, fl);
 	ALBEDO = col;
-	ROUGHNESS = 0.78 - 0.3 * sheen;
-	SPECULAR = 0.15 + 0.25 * sheen;
+	// Modest specular: a strong white highlight washes the blades toward a pale tan when looking into the sun.
+	ROUGHNESS = 0.82 - 0.22 * sheen;
+	SPECULAR = 0.1 + 0.15 * sheen;
 	BACKLIGHT = mix(vec3(0.3, 0.42, 0.08) * g, vec3(0.25), fl);
 	AO = mix(0.12, 1.0, smoothstep(0.0, 0.75, tt));
 	AO_LIGHT_AFFECT = 0.85;

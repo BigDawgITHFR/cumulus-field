@@ -47,7 +47,8 @@ float wind_gust(vec2 xz, float t) {
 	return smoothstep(0.18, 0.85, w);
 }
 
-// Low-frequency meadow patches: x = dry/yellow share, y = lush/dark share (never both high).
+// Low-frequency meadow patches, green only: x = fresh/light-green share, y = lush/dark-green share
+// (never both high).
 vec2 meadow_patch(vec2 xz) {
 	float n = 0.65 * value_noise(xz / 55.0 + vec2(7.0, 7.0)) + 0.35 * value_noise(xz / 19.0 + vec2(41.0, 13.0));
 	return vec2(smoothstep(0.54, 0.72, n), 1.0 - smoothstep(0.3, 0.46, n));

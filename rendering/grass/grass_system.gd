@@ -1,7 +1,7 @@
 class_name GrassSystem
 extends Node3D
-## Camera-centred grass layers sharing one shader, from short dense ground cover at the feet to
-## sparse wide blades at 200 m. Neighbouring layers crossfade by density over the same distance
+## Camera-centred layers of one tall meadow grass sharing one shader, from dense blades at the feet
+## to sparse wide blades at 200 m. Neighbouring layers crossfade by density over the same distance
 ## band, so coverage never dips; the last layer shrinks into the ground, where the terrain shader
 ## has already blended to the grass's average colour.
 
@@ -12,12 +12,7 @@ extends Node3D
 ## spacing: blade spacing (m); segments / width: blade mesh; fade_in / fade_out: distance bands (m);
 ## shrink: 1 = fade out by shrinking into the ground, 0 = by density; params: extra shader uniforms.
 const LAYERS := [
-	{"name": "cover", "tile": 4.0, "spacing": 0.055, "segments": 3, "width": 0.046,
-		"fade_in": Vector2(-2.0, -1.0), "fade_out": Vector2(10.0, 12.0), "shrink": 1.0,
-		"params": {"height_min": 0.05, "height_max": 0.3, "clump_weight": 0.75, "clump_scale": 0.8,
-			"bend_strength": 0.3, "comb": 0.15, "droop": 0.5, "twist": 0.5, "seed": 1,
-			"flower_chance": 0.012, "flower_size": 0.02, "tip_shade": 0.6}},
-	{"name": "near", "tile": 8.0, "spacing": 0.14, "segments": 5, "width": 0.036,
+	{"name": "near", "tile": 8.0, "spacing": 0.12, "segments": 5, "width": 0.036,
 		"fade_in": Vector2(-2.0, -1.0), "fade_out": Vector2(40.0, 50.0), "shrink": 0.0,
 		"params": {"height_min": 0.6, "height_max": 1.2, "flower_chance": 0.006, "flower_size": 0.038}},
 	{"name": "mid", "tile": 16.0, "spacing": 0.45, "segments": 2, "width": 0.04,
@@ -29,7 +24,7 @@ const LAYERS := [
 ]
 
 ## Finest tile size; every other layer's tile is a multiple of it.
-const MIN_TILE := 4.0
+const MIN_TILE := 8.0
 
 var layers: Array = []  # Array of Array[MultiMeshInstance3D], same order as LAYERS
 var _offsets: Array = []  # Array of Array[Vector2i], same order as LAYERS
@@ -97,7 +92,7 @@ func _place(layer: Array[MultiMeshInstance3D], origins: Array[Vector2]) -> void:
 	for k in origins.size():
 		layer[k].global_position = Vector3(origins[k].x, 0.0, origins[k].y)
 
-## Show or hide one layer by its LAYERS name (e.g. "cover"); returns whether the name exists.
+## Show or hide one layer by its LAYERS name (e.g. "near"); returns whether the name exists.
 func set_layer_visible(layer_name: String, on: bool) -> bool:
 	for i in LAYERS.size():
 		if LAYERS[i].name == layer_name:
