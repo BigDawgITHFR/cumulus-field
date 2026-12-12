@@ -1,7 +1,7 @@
 extends Node
 ## Autoload "Upscaler": anti-aliasing / upscaler mode switch. F4 cycles modes.
 ##
-## FSR2_2 (engine built-in, project default) and OFF only change the root viewport's scaling settings.
+## Startup mode is DEFAULT_MODE (FSR 4 Quality). FSR2_2 (engine built-in, the project setting) and OFF only change the root viewport's scaling settings.
 ## The experimental FSR4_* / XESS_* modes render the 3D world through a SubViewport (render size, a
 ## jittered mirror of the player's camera, use_taa off, bilinear 1.0) and hand its tonemapped colour plus
 ## depth/velocity (copied by UpscalerCaptureEffect) to the UpscalerBridge GDExtension, which upscales on
@@ -27,6 +27,8 @@ const QUALITY_NATIVE_AA := 0
 const QUALITY_QUALITY := 1
 const OUTPUT_LAYER := 5
 const BRIDGE_CLASS := "UpscalerBridge"
+## Mode applied at startup (user's choice). Falls back to FSR2_2 if the extension can't initialise.
+const DEFAULT_MODE := Mode.FSR4_QUALITY
 
 signal mode_changed(mode: Mode)
 
@@ -97,12 +99,13 @@ func _ready() -> void:
 	if ClassDB.class_exists(BRIDGE_CLASS):
 		bridge = ClassDB.instantiate(BRIDGE_CLASS)
 	get_viewport().size_changed.connect(_on_size_changed)
+	var start_mode := DEFAULT_MODE
 	# Command line (after "--"): --upscaler=<mode name, e.g. fsr4_native_aa>  --upscaler-bench=<out dir>
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--upscaler="):
 			var key := arg.get_slice("=", 1).to_upper()
 			if Mode.has(key):
-				_apply_after_frames.call_deferred(Mode[key])
+				start_mode = Mode[key]
 		elif arg.begins_with("--upscaler-mv="):
 			mv_sign = _parse_v2(arg.get_slice("=", 1))
 		elif arg.begins_with("--upscaler-fsr-version=") and bridge:
@@ -117,6 +120,10 @@ func _ready() -> void:
 			var bench: Node = load("res://core/render/upscaler_bench.gd").new()
 			bench.out_dir = arg.get_slice("=", 1)
 			add_child(bench)
+	# The project setting (FSR 2.2) is what the engine starts with; switch to the default mode once
+	# rendering is up. Skipped headless (tests, imports), where there is no Vulkan device to upscale on.
+	if start_mode != Mode.FSR2_2 and DisplayServer.get_name() != "headless":
+		_apply_after_frames.call_deferred(start_mode)
 
 static func _parse_v2(s: String) -> Vector2:
 	return Vector2(s.get_slice(",", 0).to_float(), s.get_slice(",", 1).to_float())
