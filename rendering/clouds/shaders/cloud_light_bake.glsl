@@ -1,6 +1,6 @@
 #[compute]
 #version 450
-// clouds_common rev: rounded domes v1
+// clouds_common rev: evolve v2
 
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 #define NO_LIGHT_VOLUME
@@ -35,5 +35,5 @@ void main() {
 	float len = max(ray_box(p, 1.0 / (L + sign(L) * 1e-6 + vec3(1e-7)), lo, hi).y, 0.0);
 	float od_sun = march_od(p, L, P.light.w, len, 12);
 	float od_up = march_od(p, vec3(0.0, 1.0, 0.0), 0.0, min(hi.y - p.y, 2500.0), 6);
-	imageStore(out_light, id + ivec3(0, 0, pc.tower * pc.res), vec4(od_sun, od_up, 0.0, 0.0));
+	imageStore(out_light, id + atlas_texel(pc.tower, pc.res), vec4(od_sun, od_up, 0.0, 0.0));
 }

@@ -5,12 +5,15 @@ extends Node
 @export var world_environment: WorldEnvironment
 @export var sun: DirectionalLight3D
 @export var cloud_seed := 7
-@export var tower_count := 16
+@export var tower_count := 32
+## Multiplies cloud time (drift + shape evolution). 1 = real time; raise only for debugging/proof shots.
+@export var time_scale := 1.0
 @export var effect: CloudsEffect
 
 var field := CloudField.new()
 var enabled := true
 var _time := 0.0
+var _wind_offset := Vector3.ZERO
 
 func _ready() -> void:
 	if effect == null:
@@ -22,7 +25,8 @@ func _ready() -> void:
 	var effects := comp.compositor_effects
 	effects.append(effect)
 	comp.compositor_effects = effects
-	field.generate(cloud_seed, tower_count, _center())
+	# generate() waits for the first _process: the scene root orients the sun in its own _ready,
+	# which runs after ours, and placement needs the sun azimuth (clear sun sector).
 
 func set_enabled(on: bool) -> void:
 	enabled = on
@@ -58,10 +62,16 @@ func _center() -> Vector2:
 	return Vector2(target.global_position.x, target.global_position.z)
 
 func _process(delta: float) -> void:
-	_time += delta
-	field.update(delta, _center())
-	effect.tower_data = field.pack()
+	var to_sun := sun.global_transform.basis.z
+	field.sun_dir_xz = Vector2(to_sun.x, to_sun.z)
+	if field.towers.is_empty():
+		field.generate(cloud_seed, tower_count, _center())
+	var dt := delta * time_scale
+	_time += dt
+	_wind_offset += field.wind * dt
+	field.update(dt, _center())
+	effect.tower_data = field.pack(_center())
 	effect.tower_count = field.towers.size()
-	effect.wind_offset = field.wind * _time
+	effect.wind_offset = _wind_offset
 	effect.time = _time
 	effect.sun_direction = sun.global_transform.basis.z

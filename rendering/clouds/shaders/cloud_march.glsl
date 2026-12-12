@@ -1,6 +1,6 @@
 #[compute]
 #version 450
-// clouds_common rev: rounded domes v1
+// clouds_common rev: evolve v2
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 #include "clouds_params.glslinc"
@@ -30,6 +30,7 @@ void main() {
 	int n = 0;
 	int count = int(P.sun_dir.w);
 	for (int i = 0; i < count; i++) {
+		if (towers[i].hi.w <= 0.0) continue; // fully faded (sun sector / just respawned): no hit slot
 		vec2 t = ray_box(ro, inv_rd, towers[i].lo.xyz - vec3(P.haze_color.w, 0.0, P.haze_color.w), towers[i].hi.xyz + vec3(P.haze_color.w)); // padded for the billow warp
 		t.y = min(t.y, t_ground);
 		if (t.x < t.y && (n < MAX_HITS || t.x < iv[MAX_HITS - 1].x)) {

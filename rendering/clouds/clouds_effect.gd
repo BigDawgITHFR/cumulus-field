@@ -2,12 +2,14 @@
 class_name CloudsEffect
 extends CompositorEffect
 
-const MAX_TOWERS := 20
+const MAX_TOWERS := 32
+const ATLAS_COLS := 2
+const ATLAS_ROWS := 16 # MAX_TOWERS / ATLAS_COLS; field/light atlases tile towers 2 wide so depth stays <= 2048 (Vulkan 3D limit on some GPUs)
 const LIGHT_RES := 64
 const FIELD_RES := 80
 const SHAPE_RES := 128
 const DETAIL_RES := 32
-const PARAMS_BYTES := 19 * 16
+const PARAMS_BYTES := 21 * 16
 const SHADER_DIR := "res://rendering/clouds/shaders/"
 const SHADER_FILES := {"noise": "cloud_noise_bake", "field": "cloud_field_bake", "light": "cloud_light_bake", "march": "cloud_march", "composite": "cloud_composite"}
 
@@ -36,9 +38,12 @@ const SHADER_FILES := {"noise": "cloud_noise_bake", "field": "cloud_field_bake",
 @export var short_shadow := 320.0      # m of full-detail self-shadow march toward the sun
 @export var powder := 1.0
 @export var multi_scatter := 0.3
+@export_group("Evolution")
+@export var boil_speed := 1.0  # scales the slow noise boil (billows rolling up through the heads)
+@export var churn_speed := 1.0 # scales the evolution of the baked head-scale warp
 @export_group("Placement")
 @export var near_fade := 3400.0 # m from the camera to a tower's footprint edge
-@export var far_fade := 30000.0
+@export var far_fade := 34000.0
 @export var planet_radius := 6371000.0
 
 # Fed every frame by CloudSystem (main thread).
@@ -93,8 +98,8 @@ func _create_resources() -> void:
 	_towers_buf = rd.storage_buffer_create(MAX_TOWERS * CloudField.FLOATS_PER_TOWER * 4)
 	_shape_tex = _make_tex3d(SHAPE_RES, SHAPE_RES, SHAPE_RES, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM)
 	_detail_tex = _make_tex3d(DETAIL_RES, DETAIL_RES, DETAIL_RES, RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM)
-	_light_tex = _make_tex3d(LIGHT_RES, LIGHT_RES, LIGHT_RES * MAX_TOWERS, RenderingDevice.DATA_FORMAT_R16G16_SFLOAT)
-	_field_tex = _make_tex3d(FIELD_RES, FIELD_RES, FIELD_RES * MAX_TOWERS, RenderingDevice.DATA_FORMAT_R16_SFLOAT)
+	_light_tex = _make_tex3d(LIGHT_RES * ATLAS_COLS, LIGHT_RES, LIGHT_RES * ATLAS_ROWS, RenderingDevice.DATA_FORMAT_R16G16_SFLOAT)
+	_field_tex = _make_tex3d(FIELD_RES * ATLAS_COLS, FIELD_RES, FIELD_RES * ATLAS_ROWS, RenderingDevice.DATA_FORMAT_R16_SFLOAT)
 	_lin_repeat = _make_sampler(RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT, true)
 	_lin_clamp = _make_sampler(RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE, true)
 	_nearest = _make_sampler(RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE, false)
@@ -286,6 +291,10 @@ func _upload(scene: RenderSceneDataRD, size: Vector2i) -> void:
 	f.append_array([edge_sharpness, coverage, billow_amount, detail_amount])
 	f.append_array([silver_intensity, silver_g, ambient_occlusion, short_shadow])
 	f.append_array([powder, multi_scatter, erosion, ambient_strength])
+	# Evolution offsets (m, relative to the drifting clouds): shape noise rises ~4 m/s with a slow
+	# lateral churn (billows roll up and over the heads); the baked warp evolves more slowly.
+	_v4(f, Vector3(0.9, 4.0, -0.6) * (time * boil_speed), 0.0)
+	_v4(f, Vector3(3.0, 5.0, 2.0) * (time * churn_speed), 0.0)
 	rd.buffer_update(_params_buf, 0, f.size() * 4, f.to_byte_array())
 	var td := tower_data
 	if td.size() > 0:

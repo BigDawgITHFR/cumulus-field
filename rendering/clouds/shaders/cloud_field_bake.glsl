@@ -1,6 +1,6 @@
 #[compute]
 #version 450
-// clouds_common rev: rounded domes v1
+// clouds_common rev: evolve v2
 
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 #define NO_LIGHT_VOLUME
@@ -25,5 +25,5 @@ void main() {
 	// (that produced flat, voxel-aligned faces on the cloud surface).
 	vec3 vox = (hi - lo) / float(pc.res);
 	if (v < 0.0) v = min(v + 2.0 * max(vox.x, max(vox.y, vox.z)), 0.0);
-	imageStore(out_field, id + ivec3(0, 0, pc.tower * pc.res), vec4(v));
+	imageStore(out_field, id + atlas_texel(pc.tower, pc.res), vec4(v));
 }

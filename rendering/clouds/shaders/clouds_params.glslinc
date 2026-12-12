@@ -18,6 +18,8 @@ layout(set = 0, binding = 0, std140) uniform Params {
 	vec4 shape;       // x edge sharpness, y coverage threshold, z billow amplitude, w detail amplitude
 	vec4 light;       // x silver intensity, y silver g, z ambient occlusion strength, w short shadow distance (m)
 	vec4 extra;       // x powder strength, y multi-scatter strength, z bottom wisp erosion, w ambient strength
+	vec4 boil;        // xyz shape-noise evolution offset (m, relative to the drifting cloud)
+	vec4 churn;       // xyz head-scale warp evolution offset (m), baked into the field volume
 } P;
 
 vec3 ray_dir(vec2 uv) {
