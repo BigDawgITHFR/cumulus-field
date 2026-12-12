@@ -11,7 +11,10 @@ vec3 hash33(vec3 p) {
 	return vec3(q) * (1.0 / 4294967295.0);
 }
 
-float worley(vec3 p, float freq) {
+// Squared-distance Worley: 1 at feature points with a flat, rounded top and sharp creases where
+// cells meet -> dome-shaped billows (cauliflower) rather than cones. `sq` = false gives the
+// classic linear-distance profile used inside Perlin-Worley.
+float worley_cell(vec3 p, float freq, bool sq) {
 	vec3 x = p * freq;
 	vec3 i = floor(x);
 	vec3 f = fract(x);
@@ -23,11 +26,15 @@ float worley(vec3 p, float freq) {
 		vec3 pt = o + hash33(mod(i + o, freq)) - f;
 		md = min(md, dot(pt, pt));
 	}
-	return 1.0 - clamp(sqrt(md), 0.0, 1.0);
+	return 1.0 - clamp(sq ? md : sqrt(md), 0.0, 1.0);
 }
 
 float worley_fbm(vec3 p, float freq) {
-	return worley(p, freq) * 0.625 + worley(p, freq * 2.0) * 0.25 + worley(p, freq * 4.0) * 0.125;
+	return worley_cell(p, freq, false) * 0.625 + worley_cell(p, freq * 2.0, false) * 0.25 + worley_cell(p, freq * 4.0, false) * 0.125;
+}
+
+float billow_fbm(vec3 p, float freq) {
+	return worley_cell(p, freq, true) * 0.7 + worley_cell(p, freq * 2.0, true) * 0.3;
 }
 
 float gdot(vec3 i, vec3 o, vec3 f, float freq) {
@@ -61,9 +68,9 @@ void main() {
 		float pf = perlin_fbm(p, 4.0);
 		float w = worley_fbm(p, 4.0);
 		float pw = clamp((pf - (w - 1.0)) / (2.0 - w), 0.0, 1.0); // remap(pf, w-1, 1, 0, 1)
-		o = vec4(pw, worley_fbm(p, 8.0), worley_fbm(p, 16.0), 1.0);
+		o = vec4(pw, billow_fbm(p, 6.0), billow_fbm(p, 12.0), 1.0);
 	} else {
-		o = vec4(worley_fbm(p, 4.0), worley_fbm(p, 8.0), worley_fbm(p, 16.0), 1.0);
+		o = vec4(billow_fbm(p, 4.0), billow_fbm(p, 8.0), billow_fbm(p, 16.0), 1.0);
 	}
 	imageStore(out_noise, id, o);
 }

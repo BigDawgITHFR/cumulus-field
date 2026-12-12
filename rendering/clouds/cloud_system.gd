@@ -28,6 +28,32 @@ func set_enabled(on: bool) -> void:
 	enabled = on
 	effect.enabled = on
 
+## Live tuning hook (debug / MCP): set an exported CloudsEffect parameter by name.
+func set_effect_param(param: String, value: Variant) -> Variant:
+	var cur: Variant = effect.get(param)
+	if cur is Color and value is Array:
+		value = Color(value[0], value[1], value[2])
+	effect.set(param, value)
+	return effect.get(param)
+
+func fps() -> float:
+	return Engine.get_frames_per_second()
+
+var _mark_frames := 0
+var _mark_usec := 0
+
+## Average fps since the previous call (debug / profiling).
+func fps_since_mark() -> float:
+	var f := Engine.get_frames_drawn()
+	var u := Time.get_ticks_usec()
+	var out := float(f - _mark_frames) / maxf(float(u - _mark_usec) / 1.0e6, 1e-6)
+	_mark_frames = f
+	_mark_usec = u
+	return out
+
+func gpu_times() -> Dictionary:
+	return effect.gpu_times()
+
 func _center() -> Vector2:
 	return Vector2(target.global_position.x, target.global_position.z)
 
