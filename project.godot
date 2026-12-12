@@ -18,6 +18,10 @@ config/name="Liminal"
 run/main_scene="res://scenes/cumulus_field/cumulus_field.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
+[autoload]
+
+Upscaler="*res://core/render/upscaler.gd"
+
 [display]
 
 window/size/viewport_width=2560

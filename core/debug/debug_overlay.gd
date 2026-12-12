@@ -1,6 +1,7 @@
 class_name DebugOverlay
 extends CanvasLayer
-## F1 stats overlay (FPS, GPU/CPU frame time, clouds GPU time); F2 toggles grass, F3 toggles clouds.
+## F1 stats overlay (FPS, GPU/CPU frame time, clouds GPU time, AA/upscaler mode); F2 toggles grass, F3 toggles clouds.
+## F4 (handled by the Upscaler autoload) cycles the AA/upscaler mode.
 
 @export var grass: Node3D
 @export var clouds: CloudSystem
@@ -30,14 +31,25 @@ func _process(_delta: float) -> void:
 func stats_text() -> String:
 	var vp := get_viewport().get_viewport_rid()
 	var size := get_viewport().get_visible_rect().size
-	return "FPS %d\nGPU %.2f ms\nCPU %.2f ms\nClouds %.2f ms\nGrass %s (F2)  Clouds %s (F3)\n%dx%d" % [
+	return "FPS %d\nGPU %.2f ms\nCPU %.2f ms\nClouds %.2f ms\nGrass %s (F2)  Clouds %s (F3)\n%dx%d%s" % [
 		Engine.get_frames_per_second(),
 		RenderingServer.viewport_get_measured_render_time_gpu(vp),
 		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
 		clouds_ms(),
 		"on" if grass.visible else "off",
 		"on" if clouds.enabled else "off",
-		int(size.x), int(size.y)]
+		int(size.x), int(size.y), upscaler_text()]
+
+## AA / upscaler line from the Upscaler autoload ("" when it is not loaded).
+func upscaler_text() -> String:
+	var up := get_node_or_null("/root/Upscaler")
+	if up == null:
+		return ""
+	var t: String = "\n" + up.status_text()
+	var g: Dictionary = up.gpu_ms()
+	if float(g.upscale) > 0.0:
+		t += "\n3D %.2f ms + upscale %.2f ms (GPU)" % [g.scene, g.upscale]
+	return t
 
 ## Milliseconds between two named timestamps given in microseconds; -1 if either is missing.
 static func timestamp_delta_ms(names: PackedStringArray, times_usec: PackedInt64Array, begin: String, end: String) -> float:

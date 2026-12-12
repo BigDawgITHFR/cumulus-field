@@ -1,0 +1,7 @@
+﻿.build/
+*.pdb
+*.exp
+*.lib
+
+bin/libxess.dll
+*.TMP

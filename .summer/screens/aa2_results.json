@@ -1,0 +1,334 @@
+{
+  "fsr2_2": {
+    "active": "FSR 2.2 (built-in)",
+    "error": "",
+    "frame_ms": 10.2767291666667,
+    "gpu_scene_ms": 10.0061124563217,
+    "gpu_upscale_ms": 0.0,
+    "requested": "FSR 2.2 (built-in)",
+    "static_crop_diff": 0.422384271620464,
+    "static_crop_diffs": [
+      0.4,
+      0.41,
+      0.42,
+      0.44,
+      0.4,
+      0.44,
+      0.44,
+      0.44,
+      0.4,
+      0.41,
+      0.42,
+      0.44
+    ]
+  },
+  "fsr4_native_aa": {
+    "active": "FSR 4 Native AA",
+    "bridge": {
+      "backend": "FSR",
+      "dispatch_errors": 0,
+      "display_size": "(2560, 1440)",
+      "frames_dispatched": 357,
+      "frames_skipped": 2,
+      "gpu_ms": 7.75308,
+      "last_error": "",
+      "main_thread_id": 1,
+      "post_draw_on_render_thread": true,
+      "post_draw_thread_id": 1,
+      "render_size": "(2560, 1440)",
+      "version": "4.1.2"
+    },
+    "error": "",
+    "frame_ms": 16.8619166666667,
+    "gpu_scene_ms": 8.41020003159841,
+    "gpu_upscale_ms": 7.749225,
+    "output_alpha_center": 0.0,
+    "requested": "FSR 4 Native AA",
+    "root_disable_3d": true,
+    "static_crop_diff": 0.216677282748174,
+    "static_crop_diffs": [
+      0.23,
+      0.13,
+      0.29,
+      0.23,
+      0.18,
+      0.21,
+      0.23,
+      0.22,
+      0.23,
+      0.13,
+      0.29,
+      0.23
+    ],
+    "velocity_probe": [
+      {
+        "frame": 360,
+        "jitter": [
+          0.0,
+          -0.166666656732559
+        ],
+        "turning": false,
+        "vel_px": [
+          -0.43731689453125,
+          0.555496215820312
+        ]
+      },
+      {
+        "frame": 361,
+        "jitter": [
+          -0.25,
+          0.166666686534882
+        ],
+        "turning": false,
+        "vel_px": [
+          0.24993896484375,
+          -0.333194732666016
+        ]
+      },
+      {
+        "frame": 362,
+        "jitter": [
+          0.25,
+          -0.388888895511627
+        ],
+        "turning": false,
+        "vel_px": [
+          -0.4998779296875,
+          0.555496215820312
+        ]
+      },
+      {
+        "frame": 363,
+        "jitter": [
+          -0.375,
+          -0.0555555522441864
+        ],
+        "turning": false,
+        "vel_px": [
+          0.624732971191406,
+          -0.333194732666016
+        ]
+      },
+      {
+        "frame": 364,
+        "jitter": [
+          0.125,
+          0.277777791023254
+        ],
+        "turning": true,
+        "vel_px": [
+          -2.5457763671875,
+          -0.332744121551514
+        ]
+      },
+      {
+        "frame": 365,
+        "jitter": [
+          -0.125,
+          -0.277777791023254
+        ],
+        "turning": true,
+        "vel_px": [
+          -1.795654296875,
+          0.555882453918457
+        ]
+      },
+      {
+        "frame": 366,
+        "jitter": [
+          0.375,
+          0.0555555820465088
+        ],
+        "turning": true,
+        "vel_px": [
+          -2.545166015625,
+          -0.332669019699097
+        ]
+      },
+      {
+        "frame": 367,
+        "jitter": [
+          -0.4375,
+          0.388888895511627
+        ],
+        "turning": true,
+        "vel_px": [
+          -1.23367309570312,
+          -0.332851409912109
+        ]
+      },
+      {
+        "depth_bottom": 0.0343924090266228,
+        "depth_center": 0.0052645462565124,
+        "effect_enabled": true,
+        "frames_copied": 367
+      }
+    ]
+  },
+  "fsr4_quality": {
+    "active": "FSR 4 Quality",
+    "bridge": {
+      "backend": "FSR",
+      "dispatch_errors": 0,
+      "display_size": "(2560, 1440)",
+      "frames_dispatched": 357,
+      "frames_skipped": 2,
+      "gpu_ms": 7.55484,
+      "last_error": "",
+      "main_thread_id": 1,
+      "post_draw_on_render_thread": true,
+      "post_draw_thread_id": 1,
+      "render_size": "(1706, 960)",
+      "version": "4.1.2"
+    },
+    "error": "",
+    "frame_ms": 13.8277708333333,
+    "gpu_scene_ms": 5.59752500653267,
+    "gpu_upscale_ms": 7.54006583333333,
+    "output_alpha_center": 0.0,
+    "requested": "FSR 4 Quality",
+    "root_disable_3d": true,
+    "static_crop_diff": 0.229555370499134,
+    "static_crop_diffs": [
+      0.22,
+      0.23,
+      0.22,
+      0.23,
+      0.25,
+      0.23,
+      0.24,
+      0.22,
+      0.25,
+      0.24,
+      0.22,
+      0.23
+    ],
+    "velocity_probe": [
+      {
+        "frame": 360,
+        "jitter": [
+          0.0,
+          -0.166666656732559
+        ],
+        "turning": false,
+        "vel_px": [
+          -0.218623876571655,
+          -0.25909423828125
+        ]
+      },
+      {
+        "frame": 361,
+        "jitter": [
+          -0.25,
+          0.166666686534882
+        ],
+        "turning": false,
+        "vel_px": [
+          0.249943017959595,
+          -0.333251953125
+        ]
+      },
+      {
+        "frame": 362,
+        "jitter": [
+          0.25,
+          -0.388888895511627
+        ],
+        "turning": false,
+        "vel_px": [
+          -0.499886035919189,
+          0.555267333984375
+        ]
+      },
+      {
+        "frame": 363,
+        "jitter": [
+          -0.375,
+          -0.0555555522441864
+        ],
+        "turning": false,
+        "vel_px": [
+          0.624755859375,
+          -0.333251953125
+        ]
+      },
+      {
+        "frame": 364,
+        "jitter": [
+          0.125,
+          0.277777791023254
+        ],
+        "turning": true,
+        "vel_px": [
+          -1.86369228363037,
+          -0.332808494567871
+        ]
+      },
+      {
+        "frame": 365,
+        "jitter": [
+          -0.125,
+          -0.277777791023254
+        ],
+        "turning": true,
+        "vel_px": [
+          -1.11406660079956,
+          0.555753707885742
+        ]
+      },
+      {
+        "frame": 366,
+        "jitter": [
+          0.375,
+          0.0555555820465088
+        ],
+        "turning": true,
+        "vel_px": [
+          -1.86369228363037,
+          -0.332708358764648
+        ]
+      },
+      {
+        "frame": 367,
+        "jitter": [
+          -0.4375,
+          0.388888895511627
+        ],
+        "turning": true,
+        "vel_px": [
+          -0.551898181438446,
+          -0.332880020141602
+        ]
+      },
+      {
+        "depth_bottom": 0.034388680011034,
+        "depth_center": 0.00556352315470576,
+        "effect_enabled": true,
+        "frames_copied": 367
+      }
+    ]
+  },
+  "off": {
+    "active": "Off (no AA)",
+    "error": "",
+    "frame_ms": 8.29270416666667,
+    "gpu_scene_ms": 8.02451247771581,
+    "gpu_upscale_ms": 0.0,
+    "requested": "Off (no AA)",
+    "static_crop_diff": 0.0,
+    "static_crop_diffs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}
