@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://cxhtupjr8m8n6" path="res://rendering/terrain/terrain_system.gd" id="3"]
 [ext_resource type="Script" uid="uid://dxhp82e4sb355" path="res://rendering/grass/grass_system.gd" id="4"]
 [ext_resource type="Script" uid="uid://b4igq8ficw5i" path="res://rendering/clouds/cloud_system.gd" id="5"]
+[ext_resource type="Shader" uid="uid://67j7fvsy5ri" path="res://rendering/post/film_grade.gdshader" id="6"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.13, 0.36, 0.62, 1)
@@ -30,6 +31,17 @@ fog_light_color = Color(0.62, 0.72, 0.82, 1)
 fog_density = 6e-05
 fog_aerial_perspective = 0.6
 fog_sky_affect = 0.0
+
+[sub_resource type="ShaderMaterial" id="grade_mat"]
+shader = ExtResource("6")
+shader_parameter/lift = Vector3(0.06, 0.055, 0.045)
+shader_parameter/fade = 0.08
+shader_parameter/warmth = Vector3(1.04, 1, 0.9)
+shader_parameter/saturation = 0.88
+shader_parameter/grain = 0.05
+shader_parameter/vignette = 0.35
+shader_parameter/aberration = 0.6
+shader_parameter/halation = 0.25
 
 [node name="LiminalScene" type="Node3D" unique_id=121862639]
 script = ExtResource("1")
@@ -58,3 +70,13 @@ script = ExtResource("5")
 target = NodePath("../Player")
 world_environment = NodePath("../WorldEnvironment")
 sun = NodePath("../Sun")
+
+[node name="FilmGrade" type="CanvasLayer" parent="." unique_id=519475015]
+layer = 10
+
+[node name="Grade" type="ColorRect" parent="FilmGrade" unique_id=1520725229]
+material = SubResource("grade_mat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
