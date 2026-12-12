@@ -29,7 +29,9 @@ project/assembly_name="Liminal"
 
 [rendering]
 
-anti_aliasing/quality/use_taa=true
+anti_aliasing/quality/use_taa=false
+scaling_3d/mode=2
+scaling_3d/scale=1.0
 
 [shader_globals]
 
