@@ -4,8 +4,10 @@ global uniform float wind_time;
 const float PLANET_RADIUS = 6371000.0;
 const float TERRAIN_AMP = 1.2;
 const vec2 WIND_DIR = vec2(0.8, 0.6);
-const float GUST_SCALE = 38.0;
-const float GUST_SPEED = 6.0;
+const float GUST_SCALE = 70.0;
+const float GUST_SPEED = 3.2;
+// Rolling wave bands across the field (wavelength m), riding the same travelling frame as the gusts.
+const float WAVE_LENGTH = 22.0;
 
 float wm_hash2(int ix, int iz) {
 	uint h = uint(ix) * 374761393u + uint(iz) * 668265263u;
@@ -35,7 +37,18 @@ float curvature_drop(float dist) {
 }
 
 float wind_gust(vec2 xz, float t) {
-	vec2 p = (xz - WIND_DIR * GUST_SPEED * t) / GUST_SCALE;
-	float g = 0.65 * value_noise(p) + 0.35 * value_noise(p * 2.3 + vec2(5.2, 1.7));
-	return clamp((g - 0.3) / 0.5, 0.0, 1.0);
+	vec2 q = xz - WIND_DIR * GUST_SPEED * t;
+	vec2 p = q / GUST_SCALE;
+	float g = 0.7 * value_noise(p) + 0.3 * value_noise(p * 2.1 + vec2(5.2, 1.7));
+	// Soft crests travelling downwind, strongest inside gusts: the field visibly rolls in waves.
+	float along = dot(q, WIND_DIR) / WAVE_LENGTH + 0.6 * value_noise(q / 31.0 + vec2(3.1, 8.4));
+	float wave = 0.5 + 0.5 * sin(along * 6.2831853);
+	float w = mix(g, wave * (0.35 + g), 0.45);
+	return smoothstep(0.18, 0.85, w);
+}
+
+// Low-frequency meadow patches: x = dry/yellow share, y = lush/dark share (never both high).
+vec2 meadow_patch(vec2 xz) {
+	float n = 0.65 * value_noise(xz / 55.0 + vec2(7.0, 7.0)) + 0.35 * value_noise(xz / 19.0 + vec2(41.0, 13.0));
+	return vec2(smoothstep(0.54, 0.72, n), 1.0 - smoothstep(0.3, 0.46, n));
 }

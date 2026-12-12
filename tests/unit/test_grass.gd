@@ -52,7 +52,8 @@ func test_layer_tile_counts() -> void:
 func test_cover_layer_is_short_and_close() -> void:
 	var c := _layer("cover")
 	assert_eq(c.tile, 4.0, "small tiles")
-	assert_true(c.params.height_max <= 0.2 and c.params.height_min >= 0.03, "short blades")
+	assert_true(c.params.height_max <= 0.3 and c.params.height_min >= 0.03, "short blades")
+	assert_true(c.params.height_max < _layer("near").params.height_min, "cover stays under the tall grass")
 	assert_true(c.fade_out.x >= 10.0 and c.fade_out.y <= 12.5, "fades out by ~12 m")
 	assert_true(c.spacing < _layer("near").spacing, "denser than near")
 
@@ -79,3 +80,30 @@ func test_blade_mesh_shape() -> void:
 	var a := m.surface_get_arrays(0)
 	assert_eq((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(), 11, "2 per segment + tip")
 	assert_eq((a[Mesh.ARRAY_INDEX] as PackedInt32Array).size(), 4 * 6 + 3, "triangles")
+
+func test_tall_meadow_heights_match_across_lods() -> void:
+	var near := _layer("near")
+	assert_true(near.params.height_min >= 0.6 and near.params.height_max >= 1.1, "near blades are tall meadow grass")
+	for n in ["mid", "far"]:
+		var l := _layer(n)
+		assert_eq(l.params.height_min, near.params.height_min, "%s min height matches near" % n)
+		assert_eq(l.params.height_max, near.params.height_max, "%s max height matches near" % n)
+
+func test_flower_layers_have_room_for_a_head() -> void:
+	for spec in System.LAYERS:
+		if spec.params.get("flower_chance", 0.0) > 0.0:
+			assert_true(spec.segments >= 3, "%s: stem ring below the head ring" % spec.name)
+			assert_true(spec.params.flower_chance <= 0.02, "%s: flowers stay rare" % spec.name)
+
+func test_blade_profile_long_taper() -> void:
+	assert_true(Blade.width_profile(0.15) > Blade.width_profile(0.0), "slightly wider above the root")
+	assert_true(Blade.width_profile(0.5) < Blade.width_profile(0.15), "narrows past the lower blade")
+	assert_true(Blade.width_profile(0.85) < 0.2, "long thin tip")
+	assert_near(Blade.width_profile(1.0), 0.0, 1e-6, "pointed tip")
+	var prev := -1.0
+	for s in 6:
+		var t := Blade.ring_t(s, 5)
+		assert_true(t > prev, "rings ascend")
+		if s >= 2:
+			assert_true(t - prev < Blade.ring_t(1, 5), "rings bunch toward the tip")
+		prev = t

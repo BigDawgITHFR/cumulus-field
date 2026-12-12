@@ -5,8 +5,9 @@ extends RefCounted
 const PLANET_RADIUS := 6371000.0
 const TERRAIN_AMP := 1.2
 const WIND_DIR := Vector2(0.8, 0.6)
-const GUST_SCALE := 38.0
-const GUST_SPEED := 6.0
+const GUST_SCALE := 70.0
+const GUST_SPEED := 3.2
+const WAVE_LENGTH := 22.0
 
 static func hash2(ix: int, iz: int) -> float:
 	var h := (ix * 374761393 + iz * 668265263) & 0xFFFFFFFF
@@ -32,6 +33,10 @@ static func curvature_drop(dist: float) -> float:
 	return dist * dist / (2.0 * PLANET_RADIUS)
 
 static func wind_gust(xz: Vector2, t: float) -> float:
-	var p := (xz - WIND_DIR * GUST_SPEED * t) / GUST_SCALE
-	var g := 0.65 * value_noise(p) + 0.35 * value_noise(p * 2.3 + Vector2(5.2, 1.7))
-	return clampf((g - 0.3) / 0.5, 0.0, 1.0)
+	var q := xz - WIND_DIR * GUST_SPEED * t
+	var p := q / GUST_SCALE
+	var g := 0.7 * value_noise(p) + 0.3 * value_noise(p * 2.1 + Vector2(5.2, 1.7))
+	var along := q.dot(WIND_DIR) / WAVE_LENGTH + 0.6 * value_noise(q / 31.0 + Vector2(3.1, 8.4))
+	var wave := 0.5 + 0.5 * sin(along * TAU)
+	var w := lerpf(g, wave * (0.35 + g), 0.55)
+	return smoothstep(0.18, 0.85, w)

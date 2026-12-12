@@ -12,6 +12,9 @@ uniform vec3 far_color : source_color = vec3(0.41, 0.5, 0.16);
 uniform vec3 far_dry_color : source_color = vec3(0.55, 0.54, 0.24);
 uniform float far_blend_start = 40.0;
 uniform float far_blend_end = 150.0;
+// Ground under the near grass sits in the blades' shadow: darkened close to the player.
+uniform float under_grass_dark = 0.3;
+uniform float under_grass_end = 55.0;
 
 // Optional textured ground (ground_mode 1); 0 keeps the procedural colour above. World-XZ UVs.
 group_uniforms textured_ground;
@@ -66,7 +69,8 @@ void fragment() {
 	vec2 xz = world_pos.xz;
 	float n1 = value_noise(xz / 9.0);
 	float n2 = value_noise(xz / 2.3 + 31.0);
-	float dry = smoothstep(0.55, 0.85, value_noise(xz / 60.0 + 7.0));
+	vec2 mp = meadow_patch(xz);
+	float dry = mp.x;
 	vec3 col = mix(grass_dark, grass_light, n1 * 0.7 + n2 * 0.3);
 	col = mix(col, grass_dry, dry * 0.5);
 	float rough = 0.95;
@@ -97,7 +101,9 @@ void fragment() {
 			NORMAL_MAP_DEPTH = normal_strength;
 		}
 	}
-	float far = smoothstep(far_blend_start, far_blend_end, length(xz - player_position.xz));
+	float pd = length(xz - player_position.xz);
+	col *= mix(under_grass_dark, 1.0, smoothstep(20.0, under_grass_end, pd));
+	float far = smoothstep(far_blend_start, far_blend_end, pd);
 	col = mix(col, mix(far_color, far_dry_color, dry * 0.6), far);
 	col *= 1.0 + 0.15 * wind_gust(xz, wind_time);
 	ALBEDO = col;

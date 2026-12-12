@@ -12,19 +12,20 @@ extends Node3D
 ## spacing: blade spacing (m); segments / width: blade mesh; fade_in / fade_out: distance bands (m);
 ## shrink: 1 = fade out by shrinking into the ground, 0 = by density; params: extra shader uniforms.
 const LAYERS := [
-	{"name": "cover", "tile": 4.0, "spacing": 0.065, "segments": 2, "width": 0.032,
+	{"name": "cover", "tile": 4.0, "spacing": 0.055, "segments": 3, "width": 0.046,
 		"fade_in": Vector2(-2.0, -1.0), "fade_out": Vector2(10.0, 12.0), "shrink": 1.0,
-		"params": {"height_min": 0.05, "height_max": 0.2, "clump_weight": 0.6, "clump_scale": 1.1,
-			"bend_strength": 0.35, "droop": 0.5, "seed": 1}},
-	{"name": "near", "tile": 8.0, "spacing": 0.14, "segments": 3, "width": 0.04,
+		"params": {"height_min": 0.05, "height_max": 0.3, "clump_weight": 0.75, "clump_scale": 0.8,
+			"bend_strength": 0.3, "comb": 0.15, "droop": 0.5, "twist": 0.5, "seed": 1,
+			"flower_chance": 0.012, "flower_size": 0.02, "tip_shade": 0.6}},
+	{"name": "near", "tile": 8.0, "spacing": 0.14, "segments": 5, "width": 0.036,
 		"fade_in": Vector2(-2.0, -1.0), "fade_out": Vector2(40.0, 50.0), "shrink": 0.0,
-		"params": {}},
+		"params": {"height_min": 0.6, "height_max": 1.2, "flower_chance": 0.006, "flower_size": 0.038}},
 	{"name": "mid", "tile": 16.0, "spacing": 0.45, "segments": 2, "width": 0.04,
 		"fade_in": Vector2(40.0, 50.0), "fade_out": Vector2(105.0, 120.0), "shrink": 0.0,
-		"params": {"width_scale": 2.6, "seed": 2, "tip_bias": 0.35}},
+		"params": {"height_min": 0.6, "height_max": 1.2, "width_scale": 2.6, "seed": 2, "tip_bias": 0.35}},
 	{"name": "far", "tile": 32.0, "spacing": 0.9, "segments": 2, "width": 0.04,
 		"fade_in": Vector2(105.0, 120.0), "fade_out": Vector2(175.0, 205.0), "shrink": 1.0,
-		"params": {"width_scale": 5.0, "seed": 3, "tip_bias": 0.5}},
+		"params": {"height_min": 0.6, "height_max": 1.2, "width_scale": 5.0, "seed": 3, "tip_bias": 0.5}},
 ]
 
 ## Finest tile size; every other layer's tile is a multiple of it.
@@ -52,6 +53,8 @@ func _ready() -> void:
 		mat.set_shader_parameter("fade_out_start", spec.fade_out.x)
 		mat.set_shader_parameter("fade_out_end", spec.fade_out.y)
 		mat.set_shader_parameter("fade_out_shrink", spec.shrink)
+		mat.set_shader_parameter("head_t", GrassBladeMesh.ring_t(spec.segments - 1, spec.segments))
+		mat.set_shader_parameter("stem_t", GrassBladeMesh.ring_t(spec.segments - 2, spec.segments))
 		for k in spec.params:
 			mat.set_shader_parameter(k, spec.params[k])
 		var mesh := GrassBladeMesh.build(spec.segments, spec.width)
