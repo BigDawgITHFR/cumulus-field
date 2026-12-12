@@ -12,6 +12,11 @@ func _init() -> void:
 		if not (file.begins_with("test_") and file.ends_with(".gd")):
 			continue
 		var script: GDScript = load("res://tests/unit/" + file)
+		if script == null or not script.can_instantiate():
+			total += 1
+			failed += 1
+			print("FAIL %s  could not load (parse error or missing dependency)" % file)
+			continue
 		for m in script.get_script_method_list():
 			var method: String = m["name"]
 			if not method.begins_with("test_"):
