@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/player/player.gd" id="1"]
+
+[node name="Player" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 70.0
+near = 0.05
+far = 40000.0
+current = true
