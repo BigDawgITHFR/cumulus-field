@@ -2,27 +2,70 @@ extends "res://tests/test_case.gd"
 
 const Layout := preload("res://rendering/grass/grass_layout.gd")
 const Blade := preload("res://rendering/grass/grass_blade_mesh.gd")
+const System := preload("res://rendering/grass/grass_system.gd")
 
-func test_near_layer_tile_count_and_snapping() -> void:
-	var o := Layout.tile_origins(Vector2(13.7, -5.2), 8.0, 4, 0)
-	assert_eq(o.size(), 64, "8x8 tiles")
+func _covered(p: Vector2, origins: Array[Vector2], tile: float) -> bool:
+	for v in origins:
+		if p.x >= v.x and p.x < v.x + tile and p.y >= v.y and p.y < v.y + tile:
+			return true
+	return false
+
+func _layer(name: String) -> Dictionary:
+	for spec in System.LAYERS:
+		if spec.name == name:
+			return spec
+	return {}
+
+func test_ring_origins_snapped() -> void:
+	var o := Layout.ring_origins(Vector2(13.7, -5.2), 8.0, Layout.ring_offsets(8.0, 0.0, 30.0))
 	for v in o:
 		assert_near(fposmod(v.x, 8.0), 0.0, 1e-4, "x snapped")
 		assert_near(fposmod(v.y, 8.0), 0.0, 1e-4, "z snapped")
 
-func test_mid_layer_skips_centre() -> void:
-	var o := Layout.tile_origins(Vector2.ZERO, 16.0, 8, 1)
-	assert_eq(o.size(), 256 - 4, "16x16 minus 2x2 centre")
-	assert_true(not o.has(Vector2(0, 0)), "centre tile skipped")
+func test_ring_covers_whole_band_from_any_position() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var offsets := Layout.ring_offsets(16.0, 40.0, 120.0)
+	for k in 20:
+		var c := Vector2(rng.randf_range(-500.0, 500.0), rng.randf_range(-500.0, 500.0))
+		var o := Layout.ring_origins(c, 16.0, offsets)
+		for a in 72:
+			var dir := Vector2.from_angle(a * TAU / 72.0)
+			for d in [40.0, 60.0, 90.0, 119.9]:
+				assert_true(_covered(c + dir * d, o, 16.0), "point at %.1f m covered" % d)
 
-func test_player_tile_is_covered() -> void:
-	var c := Vector2(1003.3, -77.9)
-	var o := Layout.tile_origins(c, 8.0, 4, 0)
-	var covered := false
-	for v in o:
-		if c.x >= v.x and c.x < v.x + 8.0 and c.y >= v.y and c.y < v.y + 8.0:
-			covered = true
-	assert_true(covered, "player inside a near tile")
+func test_ring_leaves_out_unreachable_tiles() -> void:
+	var full := Layout.ring_offsets(8.0, 0.0, 50.0)
+	var square := int(pow(2 * (ceili(50.0 / 8.0) + 1) + 1, 2))
+	assert_true(full.size() < square, "corners beyond the radius dropped")
+	assert_true(full.has(Vector2i(0, 0)), "player tile kept")
+	var hollow := Layout.ring_offsets(16.0, 40.0, 120.0)
+	assert_true(not hollow.has(Vector2i(0, 0)), "centre tile skipped when wholly inside inner radius")
+	assert_true(hollow.has(Vector2i(2, 0)), "tile reaching 40 m kept")
+
+func test_layer_tile_counts() -> void:
+	assert_eq(System.layer_offsets(_layer("cover")).size(), 61, "cover tiles (4 m)")
+	assert_eq(System.layer_offsets(_layer("near")).size(), 177, "near tiles (8 m)")
+	assert_eq(System.layer_offsets(_layer("mid")).size(), 236, "mid tiles (16 m)")
+	assert_eq(System.layer_offsets(_layer("far")).size(), 180, "far tiles (32 m)")
+
+func test_cover_layer_is_short_and_close() -> void:
+	var c := _layer("cover")
+	assert_eq(c.tile, 4.0, "small tiles")
+	assert_true(c.params.height_max <= 0.2 and c.params.height_min >= 0.03, "short blades")
+	assert_true(c.fade_out.x >= 10.0 and c.fade_out.y <= 12.5, "fades out by ~12 m")
+	assert_true(c.spacing < _layer("near").spacing, "denser than near")
+
+func test_layers_crossfade_over_shared_bands() -> void:
+	var names := ["near", "mid", "far"]
+	for i in names.size() - 1:
+		var a := _layer(names[i])
+		var b := _layer(names[i + 1])
+		assert_eq(a.fade_out, b.fade_in, "%s fades out where %s fades in" % [names[i], names[i + 1]])
+		assert_eq(a.shrink, 0.0, "%s crossfades by density" % names[i])
+	assert_true(_layer("near").fade_out.y >= 45.0, "near detail reaches 45+ m")
+	assert_true(_layer("far").fade_out.y >= 200.0, "grass reaches 200 m")
+	assert_eq(_layer("far").shrink, 1.0, "last layer shrinks into the ground")
 
 func test_grid_positions_fill_tile() -> void:
 	var p := Layout.grid_positions(8.0, 0.5)

@@ -1,39 +1,65 @@
 class_name GrassSystem
 extends Node3D
+## Camera-centred grass layers sharing one shader, from short dense ground cover at the feet to
+## sparse wide blades at 200 m. Neighbouring layers crossfade by density over the same distance
+## band, so coverage never dips; the last layer shrinks into the ground, where the terrain shader
+## has already blended to the grass's average colour.
 
 @export var target: Node3D
 @export_range(0.1, 2.0) var density_scale := 1.0
 
-const NEAR_TILE := 8.0
-const NEAR_HALF := 4
-const MID_TILE := 16.0
-const MID_HALF := 8
-const MID_SKIP := 1
+## tile: tile size (m); each layer only has the ring of tiles that can reach its fade band;
+## spacing: blade spacing (m); segments / width: blade mesh; fade_in / fade_out: distance bands (m);
+## shrink: 1 = fade out by shrinking into the ground, 0 = by density; params: extra shader uniforms.
+const LAYERS := [
+	{"name": "cover", "tile": 4.0, "spacing": 0.065, "segments": 2, "width": 0.032,
+		"fade_in": Vector2(-2.0, -1.0), "fade_out": Vector2(10.0, 12.0), "shrink": 1.0,
+		"params": {"height_min": 0.05, "height_max": 0.2, "clump_weight": 0.6, "clump_scale": 1.1,
+			"bend_strength": 0.35, "droop": 0.5, "seed": 1}},
+	{"name": "near", "tile": 8.0, "spacing": 0.14, "segments": 3, "width": 0.04,
+		"fade_in": Vector2(-2.0, -1.0), "fade_out": Vector2(40.0, 50.0), "shrink": 0.0,
+		"params": {}},
+	{"name": "mid", "tile": 16.0, "spacing": 0.45, "segments": 2, "width": 0.04,
+		"fade_in": Vector2(40.0, 50.0), "fade_out": Vector2(105.0, 120.0), "shrink": 0.0,
+		"params": {"width_scale": 2.6, "seed": 2, "tip_bias": 0.35}},
+	{"name": "far", "tile": 32.0, "spacing": 0.9, "segments": 2, "width": 0.04,
+		"fade_in": Vector2(105.0, 120.0), "fade_out": Vector2(175.0, 205.0), "shrink": 1.0,
+		"params": {"width_scale": 5.0, "seed": 3, "tip_bias": 0.5}},
+]
 
-var _near: Array[MultiMeshInstance3D] = []
-var _mid: Array[MultiMeshInstance3D] = []
+## Finest tile size; every other layer's tile is a multiple of it.
+const MIN_TILE := 4.0
+
+var layers: Array = []  # Array of Array[MultiMeshInstance3D], same order as LAYERS
+var _offsets: Array = []  # Array of Array[Vector2i], same order as LAYERS
+var _last_key := Vector2i(1 << 30, 1 << 30)
+
+## Tile offsets for one layer spec: the ring that covers its whole fade band (plus blade jitter).
+static func layer_offsets(spec: Dictionary) -> Array[Vector2i]:
+	var inner := maxf(spec.fade_in.x - spec.spacing, 0.0)
+	var outer: float = spec.fade_out.y + spec.spacing
+	return GrassLayout.ring_offsets(spec.tile, inner, outer)
 
 func _ready() -> void:
-	var near_spacing := 0.14 / sqrt(density_scale)
-	var mid_spacing := 0.45 / sqrt(density_scale)
-	var near_mat := ShaderMaterial.new()
-	near_mat.shader = preload("res://rendering/grass/grass.gdshader")
-	near_mat.set_shader_parameter("spacing", near_spacing)
-	near_mat.set_shader_parameter("fade_in_start", -2.0)
-	near_mat.set_shader_parameter("fade_in_end", -1.0)
-	near_mat.set_shader_parameter("fade_out_start", 26.0)
-	near_mat.set_shader_parameter("fade_out_end", 32.0)
-	var mid_mat := near_mat.duplicate() as ShaderMaterial
-	mid_mat.set_shader_parameter("spacing", mid_spacing)
-	mid_mat.set_shader_parameter("fade_in_start", 26.0)
-	mid_mat.set_shader_parameter("fade_in_end", 32.0)
-	mid_mat.set_shader_parameter("fade_out_start", 108.0)
-	mid_mat.set_shader_parameter("fade_out_end", 124.0)
-	mid_mat.set_shader_parameter("width_scale", 2.6)
-	_near = _make_layer(NEAR_TILE, NEAR_HALF, 0, near_spacing, GrassBladeMesh.build(5, 0.035), near_mat)
-	_mid = _make_layer(MID_TILE, MID_HALF, MID_SKIP, mid_spacing, GrassBladeMesh.build(3, 0.035), mid_mat)
+	var shader := preload("res://rendering/grass/grass.gdshader")
+	for spec in LAYERS:
+		var spacing: float = spec.spacing / sqrt(density_scale)
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter("spacing", spacing)
+		mat.set_shader_parameter("fade_in_start", spec.fade_in.x)
+		mat.set_shader_parameter("fade_in_end", spec.fade_in.y)
+		mat.set_shader_parameter("fade_out_start", spec.fade_out.x)
+		mat.set_shader_parameter("fade_out_end", spec.fade_out.y)
+		mat.set_shader_parameter("fade_out_shrink", spec.shrink)
+		for k in spec.params:
+			mat.set_shader_parameter(k, spec.params[k])
+		var mesh := GrassBladeMesh.build(spec.segments, spec.width)
+		var offsets := layer_offsets(spec)
+		_offsets.append(offsets)
+		layers.append(_make_layer(spec.tile, offsets.size(), spacing, mesh, mat))
 
-func _make_layer(tile: float, half: int, skip: int, spacing: float, mesh: Mesh, mat: Material) -> Array[MultiMeshInstance3D]:
+func _make_layer(tile: float, count: int, spacing: float, mesh: Mesh, mat: Material) -> Array[MultiMeshInstance3D]:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
@@ -41,7 +67,6 @@ func _make_layer(tile: float, half: int, skip: int, spacing: float, mesh: Mesh, 
 	mm.instance_count = pts.size()
 	for k in pts.size():
 		mm.set_instance_transform(k, Transform3D(Basis(), Vector3(pts[k].x, 0.0, pts[k].y)))
-	var count := GrassLayout.tile_origins(Vector2.ZERO, tile, half, skip).size()
 	var out: Array[MultiMeshInstance3D] = []
 	for c in count:
 		var inst := MultiMeshInstance3D.new()
@@ -57,8 +82,13 @@ func _process(_delta: float) -> void:
 	if target == null:
 		return
 	var c := Vector2(target.global_position.x, target.global_position.z)
-	_place(_near, GrassLayout.tile_origins(c, NEAR_TILE, NEAR_HALF, 0))
-	_place(_mid, GrassLayout.tile_origins(c, MID_TILE, MID_HALF, MID_SKIP))
+	# Tiles only move when the player crosses a boundary of the finest grid.
+	var key := Vector2i(floori(c.x / MIN_TILE), floori(c.y / MIN_TILE))
+	if key == _last_key:
+		return
+	_last_key = key
+	for i in LAYERS.size():
+		_place(layers[i], GrassLayout.ring_origins(c, LAYERS[i].tile, _offsets[i]))
 
 func _place(layer: Array[MultiMeshInstance3D], origins: Array[Vector2]) -> void:
 	for k in origins.size():
