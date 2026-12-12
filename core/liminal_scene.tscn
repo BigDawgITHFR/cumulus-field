@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://dxhp82e4sb355" path="res://rendering/grass/grass_system.gd" id="4"]
 [ext_resource type="Script" uid="uid://b4igq8ficw5i" path="res://rendering/clouds/cloud_system.gd" id="5"]
 [ext_resource type="Shader" uid="uid://67j7fvsy5ri" path="res://rendering/post/film_grade.gdshader" id="6"]
+[ext_resource type="Script" path="res://core/audio/ambience.gd" id="7"]
 
 [sub_resource type="ProceduralSkyMaterial" id="skymat"]
 sky_top_color = Color(0.13, 0.36, 0.62, 1)
@@ -80,3 +81,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
+
+[node name="Ambience" type="AudioStreamPlayer" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("7")
+target = NodePath("../Player")
